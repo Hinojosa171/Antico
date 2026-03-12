@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predictor de Método Anticonceptivo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.45rem;
+      color: #4a3f8f;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.875rem;
+      color: #888;
+      margin-bottom: 28px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #333;
+      transition: border-color 0.2s;
+      background: #fafafa;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #fff;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #aaa;
+      margin-top: 4px;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    #resultado {
+      margin-top: 24px;
+      padding: 18px 20px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    #resultado.success {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+    }
+
+    #resultado.error {
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+    }
+
+    .resultado-titulo {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #666;
+      margin-bottom: 6px;
+    }
+
+    .resultado-clase {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 14px;
+    }
+
+    .probabilidades-titulo {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .barra-wrapper {
+      margin-bottom: 8px;
+    }
+
+    .barra-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #555;
+      margin-bottom: 3px;
+    }
+
+    .barra-bg {
+      background: #e5e7eb;
+      border-radius: 99px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .barra-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.6s ease;
+    }
+
+    .error-texto {
+      color: #b91c1c;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Predictor Anticonceptivo</h1>
+    <p class="subtitle">Basado en red neuronal &mdash; Dataset Contraceptive Method Choice</p>
+
+    <form id="formulario" novalidate>
+
+      <div class="form-group">
+        <label for="edad">Edad de la esposa</label>
+        <input type="number" id="edad" min="15" max="60" placeholder="Ej: 28" required />
+      </div>
+
+      <div class="form-group">
+        <label for="educacion_mujer">Educación de la esposa</label>
+        <select id="educacion_mujer" required>
+          <option value="" disabled selected>Seleccionar nivel</option>
+          <option value="1">1 &mdash; Bajo</option>
+          <option value="2">2 &mdash; Medio</option>
+          <option value="3">3 &mdash; Medio-alto</option>
+          <option value="4">4 &mdash; Alto</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="educacion_esposo">Educación del esposo</label>
+        <select id="educacion_esposo" required>
+          <option value="" disabled selected>Seleccionar nivel</option>
+          <option value="1">1 &mdash; Bajo</option>
+          <option value="2">2 &mdash; Medio</option>
+          <option value="3">3 &mdash; Medio-alto</option>
+          <option value="4">4 &mdash; Alto</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="numero_hijos">Número de hijos</label>
+        <input type="number" id="numero_hijos" min="0" max="20" placeholder="Ej: 2" required />
+      </div>
+
+      <div class="form-group">
+        <label for="religion">Religión de la esposa</label>
+        <select id="religion" required>
+          <option value="" disabled selected>Seleccionar religión</option>
+          <option value="0">0 &mdash; No islámica</option>
+          <option value="1">1 &mdash; Islam</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="trabaja_esposa">¿La esposa trabaja actualmente?</label>
+        <select id="trabaja_esposa" required>
+          <option value="" disabled selected>Seleccionar opción</option>
+          <option value="0">0 &mdash; Sí trabaja</option>
+          <option value="1">1 &mdash; No trabaja</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="ocupacion_esposo">Ocupación del esposo</label>
+        <select id="ocupacion_esposo" required>
+          <option value="" disabled selected>Seleccionar tipo</option>
+          <option value="1">1 &mdash; Tipo 1</option>
+          <option value="2">2 &mdash; Tipo 2</option>
+          <option value="3">3 &mdash; Tipo 3</option>
+          <option value="4">4 &mdash; Tipo 4</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="nivel_vida">Índice de nivel de vida</label>
+        <select id="nivel_vida" required>
+          <option value="" disabled selected>Seleccionar nivel</option>
+          <option value="1">1 &mdash; Bajo</option>
+          <option value="2">2 &mdash; Medio</option>
+          <option value="3">3 &mdash; Medio-alto</option>
+          <option value="4">4 &mdash; Alto</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="exposicion_medios">Exposición a los medios</label>
+        <select id="exposicion_medios" required>
+          <option value="" disabled selected>Seleccionar opción</option>
+          <option value="0">0 &mdash; Buena</option>
+          <option value="1">1 &mdash; Mala</option>
+        </select>
+      </div>
+
+      <button type="submit" id="btnPredecir">Realizar predicción</button>
+    </form>
+
+    <div id="resultado"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("formulario");
+    const resultadoDiv = document.getElementById("resultado");
+    const btn = document.getElementById("btnPredecir");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const edad = document.getElementById("edad").value.trim();
+      const educacion_mujer = document.getElementById("educacion_mujer").value;
+      const educacion_esposo = document.getElementById("educacion_esposo").value;
+      const numero_hijos = document.getElementById("numero_hijos").value.trim();
+      const religion = document.getElementById("religion").value;
+      const trabaja_esposa = document.getElementById("trabaja_esposa").value;
+      const ocupacion_esposo = document.getElementById("ocupacion_esposo").value;
+      const nivel_vida = document.getElementById("nivel_vida").value;
+      const exposicion_medios = document.getElementById("exposicion_medios").value;
+
+      if (!edad || !educacion_mujer || !educacion_esposo || !numero_hijos ||
+          religion === "" || trabaja_esposa === "" || !ocupacion_esposo ||
+          !nivel_vida || exposicion_medios === "") {
+        mostrarError("Por favor, completa todos los campos antes de predecir.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Procesando...";
+      resultadoDiv.style.display = "none";
+
+      try {
+        const respuesta = await fetch("https://bank-anticonceptivo.onrender.com/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            edad: Number(edad),
+            educacion_mujer: Number(educacion_mujer),
+            educacion_esposo: Number(educacion_esposo),
+            numero_hijos: Number(numero_hijos),
+            religion: Number(religion),
+            trabaja_esposa: Number(trabaja_esposa),
+            ocupacion_esposo: Number(ocupacion_esposo),
+            nivel_vida: Number(nivel_vida),
+            exposicion_medios: Number(exposicion_medios),
+          }),
+        });
+
+        if (!respuesta.ok) {
+          const err = await respuesta.json();
+          throw new Error(err.error || `Error del servidor: ${respuesta.status}`);
+        }
+
+        const datos = await respuesta.json();
+        mostrarResultado(datos);
+      } catch (error) {
+        if (error.name === "TypeError") {
+          mostrarError("No se pudo conectar con el servidor. Asegúrate de que el backend está en ejecución (python app.py).");
+        } else {
+          mostrarError(error.message);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Realizar predicción";
+      }
+    });
+
+    function mostrarResultado(datos) {
+      const probs = datos.probabilidades;
+      const barrasHTML = Object.entries(probs)
+        .sort((a, b) => b[1] - a[1])
+        .map(([nombre, pct]) => `
+          <div class="barra-wrapper">
+            <div class="barra-label">
+              <span>${nombre}</span>
+              <span>${pct}%</span>
+            </div>
+            <div class="barra-bg">
+              <div class="barra-fill" style="width: ${pct}%"></div>
+            </div>
+          </div>`).join("");
+
+      resultadoDiv.className = "success";
+      resultadoDiv.innerHTML = `
+        <div class="resultado-titulo">Resultado de la predicción</div>
+        <div class="resultado-clase">${datos.resultado}</div>
+        <div class="probabilidades-titulo">Probabilidades por clase</div>
+        ${barrasHTML}
+      `;
+      resultadoDiv.style.display = "block";
+    }
+
+    function mostrarError(mensaje) {
+      resultadoDiv.className = "error";
+      resultadoDiv.innerHTML = `<div class="error-texto">&#9888; ${mensaje}</div>`;
+      resultadoDiv.style.display = "block";
+    }
+  </script>
+</body>
+</html>
